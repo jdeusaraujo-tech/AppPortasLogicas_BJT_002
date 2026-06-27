@@ -1,0 +1,915 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>JDVIRTUAL – Portas Lógicas com BJT</title>
+  <style>
+    :root {
+      --bg: #0a0f1a;
+      --panel: #0f1926;
+      --line: #c0d0e0;
+      --blue: #3b8bff;
+      --green: #2ecc71;
+      --red: #e74c3c;
+      --yellow: #f1c40f;
+      --pink: #e91e63;
+      --text: #e0e8f0;
+      --muted: #8799aa;
+      --border: #2a3a4e;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: radial-gradient(circle at 20% 20%, #132235, #09101c 80%);
+      color: var(--text);
+      font-family: 'Segoe UI', Arial, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      min-height: 100vh;
+      padding: 12px;
+    }
+    .app {
+      max-width: 1400px;
+      width: 100%;
+      background: rgba(10, 18, 28, 0.85);
+      backdrop-filter: blur(12px);
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: 0 0 35px rgba(0,0,0,0.7);
+      border: 1px solid var(--border);
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 14px;
+      margin-bottom: 16px;
+    }
+    .brand h1 {
+      font-size: 1.8rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, #4aa3ff, #7f6bff);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .brand p { color: var(--muted); font-size: 0.9rem; }
+    button, select {
+      background: #152433;
+      color: #fff;
+      border: 1px solid #31455c;
+      padding: 10px 18px;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: 0.2s;
+      font-weight: 500;
+    }
+    button:hover, select:hover {
+      background: #1e3145;
+      border-color: #5b799b;
+    }
+    button.active {
+      background: #0f6b3a;
+      border-color: #27ae60;
+      color: #d0ffd0;
+      font-weight: bold;
+    }
+    .reset-btn {
+      background: #7a1a1a;
+      border-color: #c0392b;
+      font-weight: bold;
+    }
+    .reset-btn:hover { background: #9b2020; }
+    .top-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+    .main-grid {
+      display: grid;
+      grid-template-columns: 280px 1fr 260px;
+      gap: 16px;
+      margin-top: 12px;
+    }
+    @media (max-width: 950px) {
+      .main-grid { grid-template-columns: 1fr; }
+    }
+    body.phone .app, body.iphone .app { max-width: 450px; }
+    body.tablet .app { max-width: 900px; }
+    body.notebook .app { max-width: 1200px; }
+    body.pc .app, body.mac .app { max-width: 1500px; }
+    .panel {
+      background: rgba(15, 25, 38, 0.75);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      backdrop-filter: blur(6px);
+    }
+    .schematic-panel {
+      grid-column: 1 / -1;
+      background: #0b1622;
+      border-radius: 14px;
+      padding: 10px;
+      border: 1px solid var(--border);
+    }
+    .schematic-panel svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+    .gate-selector {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .gate-btn {
+      padding: 8px 14px;
+      border-radius: 20px;
+      font-weight: bold;
+      background: #1c2938;
+      border: 1px solid #3d5570;
+    }
+    .gate-btn.selected {
+      background: #2c5282;
+      border-color: #63b3ed;
+      box-shadow: 0 0 10px #2b6cb0;
+    }
+    .truth-table {
+      background: #0a121e;
+      border-radius: 10px;
+      padding: 12px;
+      font-family: monospace;
+      font-size: 0.9rem;
+    }
+    .truth-table table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: center;
+    }
+    .truth-table th, .truth-table td {
+      padding: 6px 8px;
+      border: 1px solid var(--border);
+    }
+    .truth-table .active-row {
+      background: #1a3a52;
+      font-weight: bold;
+    }
+    .input-toggle {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      margin: 12px 0;
+    }
+    .switch {
+      width: 60px;
+      height: 34px;
+      background: #3a3a3a;
+      border-radius: 20px;
+      position: relative;
+      cursor: pointer;
+      transition: 0.2s;
+      display: inline-block;
+      border: 2px solid #5a5a5a;
+    }
+    .switch.on {
+      background: #2ecc71;
+      border-color: #27ae60;
+    }
+    .switch::after {
+      content: "";
+      width: 26px;
+      height: 26px;
+      background: white;
+      border-radius: 50%;
+      position: absolute;
+      top: 2px;
+      left: 3px;
+      transition: 0.2s;
+    }
+    .switch.on::after { left: 29px; }
+    .output-led {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 1.2rem;
+      font-weight: bold;
+    }
+    .led {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #555;
+      box-shadow: 0 0 8px #000;
+    }
+    .led.high { background: #e74c3c; box-shadow: 0 0 18px #e74c3c; }
+    canvas#trend {
+      width: 100%;
+      height: 200px;
+      background: #0a111c;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      display: block;
+    }
+    .status-text {
+      color: #b9c7da;
+      margin: 8px 0;
+    }
+    footer {
+      margin-top: 18px;
+      color: var(--muted);
+      font-size: 0.8rem;
+      text-align: center;
+    }
+
+    /* Modal styles */
+    .modal-overlay {
+      position: fixed;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(0,0,0,0.75);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 1000;
+      visibility: hidden;
+      opacity: 0;
+      transition: 0.3s;
+    }
+    .modal-overlay.active {
+      visibility: visible;
+      opacity: 1;
+    }
+    .modal-content {
+      background: #0f1926;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+      max-width: 700px;
+      width: 90%;
+      max-height: 80vh;
+      overflow-y: auto;
+      color: var(--text);
+      box-shadow: 0 10px 40px black;
+    }
+    .modal-content h2 {
+      color: var(--yellow);
+      margin-bottom: 16px;
+      font-size: 1.6rem;
+    }
+    .modal-content p {
+      margin: 12px 0;
+      line-height: 1.5;
+      color: #cbd5e1;
+    }
+    .modal-close {
+      background: #c0392b;
+      border: none;
+      color: white;
+      padding: 10px 20px;
+      border-radius: 8px;
+      cursor: pointer;
+      float: right;
+      font-weight: bold;
+    }
+    .info-icon {
+      margin-left: 8px;
+      font-size: 1.1rem;
+      cursor: pointer;
+      color: var(--yellow);
+    }
+  </style>
+</head>
+<body class="phone">
+<div class="app">
+  <header>
+    <div class="brand">
+      <h1>⚡ JDVIRTUAL – Portas Lógicas com BJT</h1>
+      <p>Simulação de transistores bipolares como chaves lógicas (RTL)</p>
+    </div>
+    <div class="top-controls">
+      <button id="autoBtn" class="active">▶ AUTO</button>
+      <button id="manualBtn">✋ MANUAL</button>
+      <button id="stepBtn">Simular passo</button>
+      <button id="resetBtn" class="reset-btn">↺ RESET</button>
+      <select id="resSelect">
+        <option value="phone">Smartphone Android</option>
+        <option value="iphone">iPhone</option>
+        <option value="tablet">Tablet</option>
+        <option value="notebook">Notebook</option>
+        <option value="pc">PC Desktop</option>
+        <option value="mac">Mac</option>
+      </select>
+    </div>
+  </header>
+
+  <div class="schematic-panel" id="schematicContainer"></div>
+
+  <div class="main-grid">
+    <div class="panel">
+      <div class="gate-selector" id="gateSelector">
+        <button class="gate-btn selected" data-gate="NAND">NAND</button>
+        <button class="gate-btn" data-gate="AND">AND</button>
+        <button class="gate-btn" data-gate="OR">OR</button>
+        <button class="gate-btn" data-gate="NOR">NOR</button>
+        <button class="gate-btn" data-gate="XOR">XOR</button>
+        <button class="gate-btn" data-gate="NOT">NOT</button>
+      </div>
+      <div class="input-toggle" id="inputPanel">
+        <!-- dynamic -->
+      </div>
+      <div class="output-led">
+        <span>SAÍDA:</span>
+        <div class="led" id="outputLed"></div>
+        <span id="outputText">0</span>
+      </div>
+      <!-- Botão modificado: agora abre modal com texto técnico -->
+      <button id="simulateManualBtn" style="width:100%; margin-top:12px;">
+        🔄 Aplicar & Registrar
+        <span class="info-icon" id="openModalIcon">ⓘ</span>
+      </button>
+    </div>
+
+    <div class="panel">
+      <h3 style="color:var(--yellow); margin-bottom:8px;">📈 GRÁFICO DE TENDÊNCIA (Formas de onda)</h3>
+      <canvas id="trend" width="800" height="200"></canvas>
+    </div>
+
+    <div class="panel truth-table" id="truthTableContainer">
+      <h4 style="color:var(--yellow); margin-bottom:6px;">TABELA VERDADE</h4>
+      <div id="truthTableDynamic"></div>
+    </div>
+  </div>
+  <footer>
+    Simulador educacional de portas lógicas com transistores BJT – Modo automático percorre a tabela verdade. No modo manual, ajuste as entradas e registre a saída.
+  </footer>
+</div>
+
+<!-- Modal com o texto técnico -->
+<div class="modal-overlay" id="descriptionModal">
+  <div class="modal-content">
+    <button class="modal-close" id="closeModalBtn">✕ Fechar</button>
+    <h2>📘 JDVIRTUAL – Simulador de Portas Lógicas com Transistores BJT</h2>
+    <p>O JDVIRTUAL é uma aplicação web interativa que demonstra como transistores bipolares de junção (BJT) constroem as portas lógicas fundamentais da eletrônica digital. A simulação recria o comportamento da lógica RTL (Resistor-Transistor Logic), precursora das famílias lógicas modernas, permitindo explorar as funções NOT, AND, OR, NAND, NOR e XOR diretamente no navegador, sem componentes físicos.</p>
+    <p><strong>Fundamento teórico:</strong> O BJT opera como chave eletrônica — corte (transistor bloqueado = nível 0) e saturação (condução plena = nível 1). A partir desses estados, diferentes topologias implementam as funções lógicas. Transistores em série realizam a função AND (a corrente só flui se todas as entradas estiverem em nível alto); em paralelo, a função OR (basta uma entrada em nível alto para haver condução). O inversor (NOT) utiliza um único transistor com resistor de coletor. A porta XOR é obtida pela combinação de portas básicas, ilustrando a composição de funções complexas. Esse princípio — toda lógica digital emerge de chaves controladas eletricamente — permanece válido mesmo nos processadores modernos com bilhões de transistores CMOS.</p>
+    <p><strong>Interface responsiva:</strong> A tela principal organiza-se em três regiões. À esquerda, o painel de controle com seleção da porta lógica, chaves deslizantes para as entradas (uma para NOT, duas para as demais) e LED virtual indicando a saída. No centro, o esquema elétrico SVG da porta selecionada é redesenhado dinamicamente, exibindo transistores NPN, resistores de base e coletor, alimentação Vcc e GND, com conexões destacando a topologia série ou paralelo. Abaixo, um gráfico de tendência em Canvas registra as formas de onda das entradas e saída ao longo do tempo, acumulando até 40 amostras no estilo analisador lógico. À direita, a tabela verdade é exibida com destaque automático da linha correspondente ao estado atual, correlacionando o comportamento simulado à definição formal da função.</p>
+    <p><strong>Modos de operação:</strong> No modo Automático, o sistema percorre ciclicamente todas as combinações da tabela verdade a cada 1,2 segundos, atualizando saída, destaque na tabela e gráfico — ideal para demonstrações. No modo Manual, o usuário controla as entradas individualmente e registra cada estado com o botão "Aplicar & Registrar", permitindo exploração passo a passo.</p>
+    <p><strong>Controles adicionais:</strong> Botão "Simular passo" força um ciclo imediato; "RESET" interrompe a simulação, restaura entradas para nível baixo e limpa o gráfico. Seletor de resolução adapta o layout para smartphones, tablets, notebooks e desktops.</p>
+    <p><strong>Tecnologia:</strong> Desenvolvido integralmente com HTML5, CSS3 e JavaScript puro, sem dependências externas. Utiliza SVG para os esquemas e Canvas para o gráfico, com animação otimizada e execução offline após carregamento. Compatível com Chrome, Firefox, Safari e Edge.</p>
+    <p><strong>Aplicações:</strong> Ensino de eletrônica digital, treinamento técnico em famílias lógicas discretas, demonstrações em sala de aula ou webinars, e autoestudo pela experimentação livre.</p>
+    <p>Explore o simulador e veja como a física dos semicondutores se transforma na lógica que move o mundo digital. O link do projeto está nos comentários.</p>
+  </div>
+</div>
+
+<script>
+  (function() {
+    // --- state ---
+    let currentGate = 'NAND';
+    let autoMode = true;
+    let intervalId = null;
+    const trendData = [];
+    const MAX_TREND = 40;
+
+    let inputA = false;
+    let inputB = false;
+
+    // DOM elements
+    const schematicDiv = document.getElementById('schematicContainer');
+    const inputPanel = document.getElementById('inputPanel');
+    const outputLed = document.getElementById('outputLed');
+    const outputText = document.getElementById('outputText');
+    const truthDynamic = document.getElementById('truthTableDynamic');
+    const trendCanvas = document.getElementById('trend');
+    const ctx = trendCanvas.getContext('2d');
+
+    const autoBtn = document.getElementById('autoBtn');
+    const manualBtn = document.getElementById('manualBtn');
+    const stepBtn = document.getElementById('stepBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const simManualBtn = document.getElementById('simulateManualBtn');
+    const modal = document.getElementById('descriptionModal');
+    const closeModalBtn = document.getElementById('closeModalBtn');
+    const openModalIcon = document.getElementById('openModalIcon');
+
+    // --- truth tables ---
+    const truthTables = {
+      'AND': [[0,0,0],[0,1,0],[1,0,0],[1,1,1]],
+      'OR':  [[0,0,0],[0,1,1],[1,0,1],[1,1,1]],
+      'NAND':[[0,0,1],[0,1,1],[1,0,1],[1,1,0]],
+      'NOR': [[0,0,1],[0,1,0],[1,0,0],[1,1,0]],
+      'XOR': [[0,0,0],[0,1,1],[1,0,1],[1,1,0]],
+      'NOT': [[0,1],[1,0]]
+    };
+
+    function computeOutput(gate, a, b) {
+      switch(gate) {
+        case 'AND': return a && b;
+        case 'OR':  return a || b;
+        case 'NAND': return !(a && b);
+        case 'NOR': return !(a || b);
+        case 'XOR': return a !== b;
+        case 'NOT': return !a;
+        default: return false;
+      }
+    }
+
+    function getTruthTable(gate) {
+      if (gate === 'NOT') return truthTables['NOT'];
+      return truthTables[gate];
+    }
+
+    function updateInputPanel() {
+      if (currentGate === 'NOT') {
+        inputPanel.innerHTML = `
+          <span style="font-weight:bold;">Entrada A:</span>
+          <div class="switch ${inputA ? 'on' : ''}" id="switchA"></div>
+        `;
+        document.getElementById('switchA')?.addEventListener('click', () => {
+          if (!autoMode) {
+            inputA = !inputA;
+            updateInputPanel();
+            updateOutput();
+          }
+        });
+      } else {
+        inputPanel.innerHTML = `
+          <span style="font-weight:bold;">A:</span>
+          <div class="switch ${inputA ? 'on' : ''}" id="switchA"></div>
+          <span style="font-weight:bold; margin-left:10px;">B:</span>
+          <div class="switch ${inputB ? 'on' : ''}" id="switchB"></div>
+        `;
+        document.getElementById('switchA')?.addEventListener('click', () => {
+          if (!autoMode) {
+            inputA = !inputA;
+            updateInputPanel();
+            updateOutput();
+          }
+        });
+        document.getElementById('switchB')?.addEventListener('click', () => {
+          if (!autoMode) {
+            inputB = !inputB;
+            updateInputPanel();
+            updateOutput();
+          }
+        });
+      }
+    }
+
+    function updateOutput() {
+      const out = computeOutput(currentGate, inputA, inputB);
+      if (out) {
+        outputLed.className = 'led high';
+        outputText.textContent = '1 (ALTO)';
+      } else {
+        outputLed.className = 'led';
+        outputText.textContent = '0 (BAIXO)';
+      }
+    }
+
+    function updateTruthTableHighlight() {
+      const table = getTruthTable(currentGate);
+      let html = '<table><tr><th>A</th>' + (currentGate!=='NOT'?'<th>B</th>':'') + '<th>OUT</th></tr>';
+      table.forEach(row => {
+        const [a,b,out] = row.length===3 ? row : [row[0], null, row[1]];
+        const isActive = (currentGate==='NOT') 
+          ? (inputA === !!a && out === !!out)
+          : (inputA === !!a && inputB === !!b);
+        html += `<tr class="${isActive ? 'active-row' : ''}">`;
+        html += `<td>${a}</td>`;
+        if (currentGate !== 'NOT') html += `<td>${b}</td>`;
+        html += `<td>${out}</td></tr>`;
+      });
+      html += '</table>';
+      truthDynamic.innerHTML = html;
+    }
+
+    function addToTrend(a, b, out) {
+      trendData.push({ A: a, B: currentGate==='NOT'?null:b, Out: out, gate: currentGate });
+      if (trendData.length > MAX_TREND) trendData.shift();
+      drawTrend();
+    }
+
+    function drawTrend() {
+      const w = trendCanvas.width;
+      const h = trendCanvas.height;
+      ctx.clearRect(0,0,w,h);
+      ctx.fillStyle = '#0a111c';
+      ctx.fillRect(0,0,w,h);
+
+      if (trendData.length === 0) return;
+
+      const stepX = w / MAX_TREND;
+      const baseY = { A: 40, B: 100, Out: 160 };
+      const colors = { A: '#3498db', B: '#2ecc71', Out: '#e74c3c' };
+      ctx.font = '12px monospace';
+      ctx.fillStyle = '#aaa';
+      ctx.fillText('A', 10, baseY.A-8);
+      if (currentGate !== 'NOT') ctx.fillText('B', 10, baseY.B-8);
+      ctx.fillText('Out', 10, baseY.Out-8);
+
+      ctx.strokeStyle = '#1e3145';
+      ctx.lineWidth = 0.5;
+      for (let i=0; i<=MAX_TREND; i++) {
+        const x = i * stepX;
+        ctx.beginPath();
+        ctx.moveTo(x, 20);
+        ctx.lineTo(x, h-20);
+        ctx.stroke();
+      }
+
+      const plotSignal = (vals, yBase, color) => {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (let i=0; i<trendData.length; i++) {
+          const val = vals[i];
+          const x = (i + 0.5) * stepX;
+          const y = val ? yBase - 15 : yBase + 10;
+          if (i===0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+        for (let i=0; i<trendData.length; i++) {
+          const val = vals[i];
+          const x = (i + 0.5) * stepX;
+          const y = val ? yBase - 15 : yBase + 10;
+          ctx.fillStyle = color;
+          ctx.beginPath();
+          ctx.arc(x, y, 3, 0, Math.PI*2);
+          ctx.fill();
+        }
+      };
+
+      plotSignal(trendData.map(d=>d.A), baseY.A, colors.A);
+      if (currentGate !== 'NOT') plotSignal(trendData.map(d=>d.B), baseY.B, colors.B);
+      plotSignal(trendData.map(d=>d.Out), baseY.Out, colors.Out);
+    }
+
+    function drawSchematic(gate) {
+      const svgNs = "http://www.w3.org/2000/svg";
+      let svg = document.createElementNS(svgNs, "svg");
+      svg.setAttribute("viewBox", "0 0 700 220");
+      svg.setAttribute("width", "100%");
+      svg.setAttribute("height", "100%");
+      svg.style.backgroundColor = "#0b1622";
+
+      function addLine(x1,y1,x2,y2,color='#c0d0e0',width=2) {
+        let line = document.createElementNS(svgNs,'line');
+        line.setAttribute('x1',x1); line.setAttribute('y1',y1);
+        line.setAttribute('x2',x2); line.setAttribute('y2',y2);
+        line.setAttribute('stroke',color); line.setAttribute('stroke-width',width);
+        svg.appendChild(line);
+      }
+      function addText(x,y,text,color='#ddd',size=12) {
+        let t = document.createElementNS(svgNs,'text');
+        t.setAttribute('x',x); t.setAttribute('y',y);
+        t.setAttribute('fill',color); t.setAttribute('font-size',size);
+        t.textContent = text;
+        svg.appendChild(t);
+      }
+      function addTransistor(x,y, label='') {
+        let g = document.createElementNS(svgNs,'g');
+        let circle = document.createElementNS(svgNs,'circle');
+        circle.setAttribute('cx',x); circle.setAttribute('cy',y);
+        circle.setAttribute('r',16); circle.setAttribute('stroke','#ddd');
+        circle.setAttribute('stroke-width',2); circle.setAttribute('fill','#1e2f40');
+        g.appendChild(circle);
+        let baseLine = document.createElementNS(svgNs,'line');
+        baseLine.setAttribute('x1',x-20); baseLine.setAttribute('y1',y-8);
+        baseLine.setAttribute('x2',x-5); baseLine.setAttribute('y2',y-8);
+        baseLine.setAttribute('stroke','#ddd'); baseLine.setAttribute('stroke-width',2);
+        g.appendChild(baseLine);
+        let arrow = document.createElementNS(svgNs,'polyline');
+        arrow.setAttribute('points',`${x+5},${y+8} ${x+12},${y+14} ${x+16},${y+8}`);
+        arrow.setAttribute('stroke','#ddd'); arrow.setAttribute('stroke-width',1.5);
+        arrow.setAttribute('fill','none');
+        g.appendChild(arrow);
+        if(label) {
+          let txt = document.createElementNS(svgNs,'text');
+          txt.setAttribute('x',x-8); txt.setAttribute('y',y+30);
+          txt.setAttribute('fill','#ddd'); txt.setAttribute('font-size',11);
+          txt.textContent = label;
+          g.appendChild(txt);
+        }
+        svg.appendChild(g);
+      }
+      function addResistor(x1,y1,x2,y2, value='') {
+        let zig = document.createElementNS(svgNs,'polyline');
+        const midX = (x1+x2)/2;
+        const midY = (y1+y2)/2;
+        const pts = `${x1},${y1} ${midX-4},${y1} ${midX},${midY-3} ${midX+4},${y1} ${midX},${midY+3} ${midX-4},${y2} ${x2},${y2}`;
+        zig.setAttribute('points', pts);
+        zig.setAttribute('stroke','#f1c40f'); zig.setAttribute('stroke-width',2);
+        zig.setAttribute('fill','none');
+        svg.appendChild(zig);
+        if(value) {
+          addText((x1+x2)/2-15, (y1+y2)/2-10, value, '#f1c40f', 10);
+        }
+      }
+      function addVcc(x,y) {
+        addText(x,y-5,'Vcc','#e74c3c',12);
+        addLine(x,y,x,y+15,'#e74c3c',2);
+      }
+
+      schematicDiv.innerHTML = '';
+      
+      if (gate === 'NOT') {
+        addVcc(220,40);
+        addResistor(220,55,220,90,'Rc');
+        addLine(220,90,220,110);
+        addTransistor(220,130,'Q1');
+        addLine(220,110,220,114);
+        addLine(220,146,220,170);
+        addText(225,180,'GND','#aaa',10);
+        addLine(150,114,200,114);
+        addResistor(150,114,110,114,'Rb');
+        addText(100,108,'Entrada A','#3498db',11);
+        addLine(100,120,100,140);
+        addLine(100,140,150,140);
+        addLine(150,140,150,130);
+        addLine(150,130,150,114);
+        addLine(220,90,280,90);
+        addText(290,85,'OUT','#e74c3c',12);
+        addText(295,100,'(Saída)','#e74c3c',10);
+      }
+      else if (gate === 'NAND') {
+        addVcc(300,30);
+        addResistor(300,45,300,70,'Rc');
+        addLine(300,70,300,90);
+        addTransistor(300,110,'Q1');
+        addLine(300,90,300,94);
+        addLine(300,126,300,140);
+        addTransistor(300,160,'Q2');
+        addLine(300,140,300,144);
+        addLine(300,176,300,200);
+        addText(305,210,'GND','#aaa',10);
+        addLine(230,110,280,110);
+        addResistor(230,110,180,110,'Rb1');
+        addText(160,104,'A','#3498db',12);
+        addLine(160,120,160,140);
+        addLine(160,140,230,140);
+        addLine(230,140,230,110);
+        addLine(180,160,240,160);
+        addResistor(180,160,130,160,'Rb2');
+        addText(110,154,'B','#2ecc71',12);
+        addLine(110,170,110,180);
+        addLine(110,180,180,180);
+        addLine(180,180,180,160);
+        addLine(300,70,370,70);
+        addText(380,65,'OUT','#e74c3c',12);
+        addText(385,80,'(NAND)','#e74c3c',10);
+      }
+      else if (gate === 'AND') {
+        addVcc(200,25);
+        addResistor(200,40,200,60,'Rc1');
+        addLine(200,60,200,75);
+        addTransistor(200,95,'Q1');
+        addLine(200,75,200,79);
+        addLine(200,111,200,125);
+        addTransistor(200,145,'Q2');
+        addLine(200,125,200,129);
+        addLine(200,161,200,185);
+        addText(205,195,'GND','#aaa',10);
+        addLine(130,95,180,95);
+        addResistor(130,95,90,95,'Rb1');
+        addText(70,89,'A','#3498db',12);
+        addLine(70,105,70,125);
+        addLine(70,125,130,125);
+        addLine(130,125,130,95);
+        addLine(130,145,180,145);
+        addResistor(130,145,90,145,'Rb2');
+        addText(70,139,'B','#2ecc71',12);
+        addLine(70,155,70,165);
+        addLine(70,165,130,165);
+        addLine(130,165,130,145);
+        addLine(200,60,280,60);
+        addResistor(280,60,280,90,'Rc2');
+        addLine(280,90,280,105);
+        addTransistor(280,125,'Q3');
+        addLine(280,105,280,109);
+        addLine(280,141,280,160);
+        addText(285,170,'GND','#aaa',10);
+        addLine(240,125,260,125);
+        addResistor(240,125,240,90,'Rb3');
+        addLine(240,90,240,60);
+        addLine(280,90,350,90);
+        addText(360,85,'OUT','#e74c3c',12);
+        addText(365,100,'(AND)','#e74c3c',10);
+      }
+      else if (gate === 'OR') {
+        addVcc(300,25);
+        addResistor(300,40,300,65,'Rc');
+        addLine(300,65,300,80);
+        addTransistor(260,100,'Q1');
+        addTransistor(340,100,'Q2');
+        addLine(300,80,300,84);
+        addLine(260,84,340,84);
+        addLine(260,100,260,84);
+        addLine(340,100,340,84);
+        addLine(260,116,260,140);
+        addLine(340,116,340,140);
+        addLine(260,140,340,140);
+        addLine(300,140,300,160);
+        addText(305,170,'GND','#aaa',10);
+        addLine(220,100,240,100);
+        addResistor(220,100,180,100,'Rb1');
+        addText(160,94,'A','#3498db',12);
+        addLine(160,110,160,120);
+        addLine(160,120,220,120);
+        addLine(220,120,220,100);
+        addLine(380,100,360,100);
+        addResistor(380,100,420,100,'Rb2');
+        addText(440,94,'B','#2ecc71',12);
+        addLine(440,110,440,120);
+        addLine(440,120,380,120);
+        addLine(380,120,380,100);
+        addLine(300,65,300,30);
+        addLine(300,65,390,65);
+        addResistor(390,65,390,95,'Rc2');
+        addLine(390,95,390,110);
+        addTransistor(390,130,'Q3');
+        addLine(390,110,390,114);
+        addLine(390,146,390,165);
+        addText(395,175,'GND','#aaa',10);
+        addLine(350,130,370,130);
+        addResistor(350,130,350,95,'Rb3');
+        addLine(350,95,350,65);
+        addLine(390,95,450,95);
+        addText(460,90,'OUT','#e74c3c',12);
+        addText(465,105,'(OR)','#e74c3c',10);
+      }
+      else if (gate === 'NOR') {
+        addVcc(300,30);
+        addResistor(300,45,300,70,'Rc');
+        addLine(300,70,300,85);
+        addTransistor(260,105,'Q1');
+        addTransistor(340,105,'Q2');
+        addLine(300,85,300,89);
+        addLine(260,89,340,89);
+        addLine(260,105,260,89);
+        addLine(340,105,340,89);
+        addLine(260,121,260,145);
+        addLine(340,121,340,145);
+        addLine(260,145,340,145);
+        addLine(300,145,300,165);
+        addText(305,175,'GND','#aaa',10);
+        addLine(220,105,240,105);
+        addResistor(220,105,180,105,'Rb1');
+        addText(160,99,'A','#3498db',12);
+        addLine(160,115,160,125);
+        addLine(160,125,220,125);
+        addLine(220,125,220,105);
+        addLine(380,105,360,105);
+        addResistor(380,105,420,105,'Rb2');
+        addText(440,99,'B','#2ecc71',12);
+        addLine(440,115,440,125);
+        addLine(440,125,380,125);
+        addLine(380,125,380,105);
+        addLine(300,70,370,70);
+        addText(380,65,'OUT','#e74c3c',12);
+        addText(385,80,'(NOR)','#e74c3c',10);
+      }
+      else if (gate === 'XOR') {
+        addText(50,50,'XOR implementado com 4 NANDs (rede lógica)','#f1c40f',14);
+        addText(50,80,'Entrada A e B acionam transistores conforme lógica combinacional','#aaa',11);
+        addText(50,110,'Baseia-se na arquitetura RTL com múltiplos estágios.','#aaa',11);
+        addText(50,140,'Comportamento: SAÍDA = A ⊕ B','#2ecc71',13);
+      }
+      schematicDiv.appendChild(svg);
+    }
+
+    let truthIndex = 0;
+    function cycleAuto() {
+      if (!autoMode) return;
+      const table = getTruthTable(currentGate);
+      const row = table[truthIndex % table.length];
+      if (currentGate === 'NOT') {
+        inputA = !!row[0];
+      } else {
+        inputA = !!row[0];
+        inputB = !!row[1];
+      }
+      updateInputPanel();
+      updateOutput();
+      updateTruthTableHighlight();
+      addToTrend(inputA, inputB, computeOutput(currentGate, inputA, inputB));
+      truthIndex++;
+    }
+
+    function startAuto() {
+      stopAuto();
+      intervalId = setInterval(cycleAuto, 1200);
+    }
+
+    function stopAuto() {
+      if (intervalId) clearInterval(intervalId);
+    }
+
+    function manualStep() {
+      const out = computeOutput(currentGate, inputA, inputB);
+      updateOutput();
+      updateTruthTableHighlight();
+      addToTrend(inputA, inputB, out);
+    }
+
+    function resetAll() {
+      stopAuto();
+      autoMode = false;
+      autoBtn.classList.remove('active');
+      manualBtn.classList.add('active');
+      inputA = false;
+      inputB = false;
+      truthIndex = 0;
+      trendData.length = 0;
+      updateInputPanel();
+      updateOutput();
+      updateTruthTableHighlight();
+      drawTrend();
+    }
+
+    // Modal open/close
+    function openModal() {
+      modal.classList.add('active');
+    }
+    function closeModal() {
+      modal.classList.remove('active');
+    }
+
+    // Event listeners
+    autoBtn.addEventListener('click', () => {
+      autoMode = true;
+      autoBtn.classList.add('active');
+      manualBtn.classList.remove('active');
+      startAuto();
+    });
+    manualBtn.addEventListener('click', () => {
+      autoMode = false;
+      stopAuto();
+      manualBtn.classList.add('active');
+      autoBtn.classList.remove('active');
+    });
+    stepBtn.addEventListener('click', () => {
+      if (autoMode) {
+        cycleAuto();
+      } else {
+        manualStep();
+      }
+    });
+    resetBtn.addEventListener('click', resetAll);
+    simManualBtn.addEventListener('click', (e) => {
+      // Se o clique foi no ícone de informação, apenas abre o modal (não registra)
+      if (e.target === openModalIcon || openModalIcon.contains(e.target)) {
+        openModal();
+        return;
+      }
+      // Caso contrário, executa a ação de registrar no modo manual
+      if (!autoMode) {
+        manualStep();
+      }
+      // E também abre o modal com a descrição
+      openModal();
+    });
+    closeModalBtn.addEventListener('click', closeModal);
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) closeModal();
+    });
+
+    document.getElementById('gateSelector').addEventListener('click', (e) => {
+      if (e.target.classList.contains('gate-btn')) {
+        document.querySelectorAll('.gate-btn').forEach(b => b.classList.remove('selected'));
+        e.target.classList.add('selected');
+        currentGate = e.target.dataset.gate;
+        stopAuto();
+        inputA = false;
+        inputB = false;
+        truthIndex = 0;
+        trendData.length = 0;
+        updateInputPanel();
+        updateOutput();
+        updateTruthTableHighlight();
+        drawSchematic(currentGate);
+        drawTrend();
+        if (autoMode) startAuto();
+      }
+    });
+
+    document.getElementById('resSelect').addEventListener('change', (e) => {
+      document.body.className = e.target.value;
+    });
+
+    // Initialize
+    updateInputPanel();
+    updateOutput();
+    drawSchematic('NAND');
+    updateTruthTableHighlight();
+    startAuto();
+    cycleAuto();
+  })();
+</script>
+</body>
+</html>
